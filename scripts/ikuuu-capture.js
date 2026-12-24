@@ -60,6 +60,11 @@ export default async function (ctx) {
     const nowSec = Math.floor(Date.now() / 1000);
     const ua = ctx.request.headers.get('user-agent') || '';
 
+    // 记录捕获来源域名（去掉 www.），签到脚本在按最新域名请求失败时可用它兜底
+    let host = '';
+    const urlM = /^https?:\/\/([^/:]+)/i.exec(String(ctx.request.url || ''));
+    if (urlM) host = urlM[1].toLowerCase().replace(/^www\./, '');
+
     const accounts = ctx.storage.getJSON(STORAGE_KEY) || {};
     const prev = accounts[email];
 
@@ -69,11 +74,12 @@ export default async function (ctx) {
     }
 
     // 内容没有变化就不写存储
-    if (prev && prev.cookie === cookie && prev.ua === ua) return;
+    if (prev && prev.cookie === cookie && prev.ua === ua && prev.host === host) return;
 
     accounts[email] = Object.assign({}, prev || {}, {
       cookie: cookie,
       ua: ua,
+      host: host,
       expireIn: expireIn,
       updatedAt: Date.now(),
     });
