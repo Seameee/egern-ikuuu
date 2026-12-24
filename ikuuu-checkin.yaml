@@ -1,0 +1,37 @@
+name: "iKuuu 每日自动签到"
+description: "自动捕获 iKuuu 网页登录态（极验验证码在手机上正常过），每天定时签到；Cookie 失效时推送提醒，点通知重新登录一次即可自动续期。"
+author: "Seameee"
+# 签到接口逻辑参考：https://github.com/qqhsx/sign_ikuuu
+homepage: "https://github.com/Seameee/egern-ikuuu"
+icon: "checkmark.seal.fill"
+
+# 工作方式：
+#   ikuuu-capture.js  http_request 脚本 —— 访问 ikuuu.top 时把已登录的 Cookie 存进 Egern 本地存储
+#   ikuuu-checkin.js  schedule 脚本 —— 每天定时 POST /user/checkin
+#   ikuuu-checkin.js  generic 脚本 —— 在脚本页手动「立即签到」测试
+# 首次使用：启用模块后打开 https://ikuuu.top/auth/login 正常登录一次（验证码手动点），
+# 之后的请求会自动保存 Cookie，无需手动复制。
+
+scriptings:
+  - http_request:
+      name: "iKuuu 捕获登录态"
+      match: '^https?://(www\.)?ikuuu\.top/'
+      script_url: "https://raw.githubusercontent.com/Seameee/egern-ikuuu/main/scripts/ikuuu-capture.js"
+      update_interval: 3600
+      timeout: 10
+  - schedule:
+      name: "iKuuu 每日签到"
+      cron: "17 7 * * *"
+      script_url: "https://raw.githubusercontent.com/Seameee/egern-ikuuu/main/scripts/ikuuu-checkin.js"
+      update_interval: 3600
+      timeout: 30
+  - generic:
+      name: "iKuuu 立即签到"
+      script_url: "https://raw.githubusercontent.com/Seameee/egern-ikuuu/main/scripts/ikuuu-checkin.js"
+      update_interval: 3600
+      timeout: 30
+
+mitm:
+  hostnames:
+    - ikuuu.top
+    - www.ikuuu.top
