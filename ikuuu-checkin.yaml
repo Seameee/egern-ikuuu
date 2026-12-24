@@ -11,11 +11,17 @@ icon: "checkmark.seal.fill"
 #   ikuuu-checkin.js  generic 脚本 —— 在脚本页手动「立即签到」测试
 # 首次使用：启用模块后打开登录页正常登录一次（验证码手动点），
 # 之后的请求会自动保存 Cookie，无需手动复制。
+#
+# 域名自动更新：
+#   - match 已是通用正则，任意 ikuuu.* 后缀都能被脚本匹配
+#   - mitm.hostnames 列表由 GitHub Actions（sync-domains 工作流）每 6 小时
+#     从 https://ikuuu.eu/ 解析最新域名后自动改写并提交；Egern 刷新模块后生效
+#   - 请勿手动编辑下面 domain-sync 标记之间的内容（会被自动覆盖）
 
 scriptings:
   - http_request:
       name: "iKuuu 捕获登录态"
-      match: '^https?://(www\.)?ikuuu\.(top|pw|ch|one|eu)/'
+      match: '^https?://(www\.)?ikuuu\.[a-z0-9-]+(\.[a-z0-9-]+)*/'
       script_url: "https://raw.githubusercontent.com/Seameee/egern-ikuuu/main/scripts/ikuuu-capture.js"
       update_interval: 3600
       timeout: 10
@@ -31,9 +37,7 @@ scriptings:
       update_interval: 3600
       timeout: 60
 
-# ikuuu.eu / ikuuu.one 是域名发布页，本身不需要 MITM；
-# 这里列出 ikuuu 目前所有已知面板域名，供捕获登录 Cookie 使用。
-# 若官网启用了全新后缀的域名，把新域名补进上面的 match 和这里即可。
+# domain-sync:start
 mitm:
   hostnames:
     - ikuuu.top
@@ -46,3 +50,4 @@ mitm:
     - www.ikuuu.one
     - ikuuu.eu
     - www.ikuuu.eu
+# domain-sync:end

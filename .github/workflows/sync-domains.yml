@@ -1,0 +1,50 @@
+name: Sync iKuuu latest domains
+
+on:
+  schedule:
+    # 每 6 小时检查一次 https://ikuuu.eu/ 的最新域名发布页（避开整点）
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/sync-domains.mjs'
+      - 'ikuuu-checkin.yaml'
+      - '.github/workflows/sync-domains.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-domains
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Sync latest domain list into module YAML
+        run: node scripts/sync-domains.mjs
+      - name: Commit and push if changed
+        run: |
+          set -euo pipefail
+          # 公开仓库 60 天无活动会被禁用定时工作流：距上次提交超 40 天就补个时间戳保持活跃
+          last=$(git log -1 --format=%ct)
+          now=$(date +%s)
+          if [ -z "$(git status --porcelain)" ] && [ $((now - last)) -gt 3456000 ]; then
+            date -u +%Y-%m-%dT%H:%M:%SZ > .github/last-checked
+          fi
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "chore: 同步 iKuuu 最新域名"
+            git push
+          else
+            echo "no changes"
+          fi

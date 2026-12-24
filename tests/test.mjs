@@ -364,4 +364,44 @@ const baseAccounts = () => ({ 'alice@example.com': account() });
   assert(w.children.every((c) => ['text', 'image', 'stack', 'spacer', 'date'].includes(c.type)), 'widget children are valid DSL nodes');
 }
 
+// ---------- domain sync (GitHub Actions) tests ----------
+{
+  const sync = await import(pathToFileURL(path.join(root, 'scripts/sync-domains.mjs')).href);
+  const yamlNow = fs.readFileSync(path.join(root, 'ikuuu-checkin.yaml'), 'utf8');
+
+  const list = sync.parseDomainList(
+    domainPage([
+      { url: 'https://ikuuu.top/', desc: '主要域名' },
+      { url: 'https://ikuuu.pw/', desc: '备用域名 1' },
+      { url: 'https://ikuuu.ch/', desc: '备用域名 2', commented: true },
+    ])
+  );
+  assert(list.join(',') === 'https://ikuuu.top,https://ikuuu.pw', 'sync parser matches checkin parser (comments ignored)');
+
+  const hosts = sync.buildHostnames(['https://ikuuu.top', 'https://ikuuu.newtld']);
+  assert(
+    hosts.includes('ikuuu.newtld') && hosts.includes('www.ikuuu.newtld') && hosts.includes('ikuuu.ch'),
+    'sync hostnames keep known domains and add new suffix + www'
+  );
+  assert(new Set(hosts).size === hosts.length, 'sync hostnames are deduped');
+
+  const updated = sync.syncYaml(yamlNow, ['https://ikuuu.top', 'https://ikuuu.newtld']);
+  assert(updated.includes('    - ikuuu.newtld\n') && updated.includes('    - www.ikuuu.newtld\n'), 'syncYaml inserts new domain into mitm hostnames');
+  assert(updated.includes('# domain-sync:start') && updated.includes('# domain-sync:end'), 'sync YAML keeps markers');
+  assert(updated === sync.syncYaml(updated, ['https://ikuuu.top', 'https://ikuuu.newtld']), 'syncYaml is idempotent');
+  assert(updated.includes("match: '^https?://(www\\.)?ikuuu\\.[a-z0-9-]+(\\.[a-z0-9-]+)*/'"), 'syncYaml leaves generic match regex untouched');
+
+  const same = sync.syncYaml(yamlNow, ['https://ikuuu.top', 'https://ikuuu.pw']);
+  assert(same === yamlNow, 'current YAML matches live sync output for top/pw');
+  assert(yamlNow.includes('ikuuu\\.(top|pw|ch|one|eu)') === false, 'YAML match regex is no longer limited to fixed suffixes');
+
+  let threw = false;
+  try {
+    sync.syncYaml('name: x\n', ['https://ikuuu.top']);
+  } catch (e) {
+    threw = true;
+  }
+  assert(threw, 'syncYaml errors when markers are missing');
+}
+
 console.log(process.exitCode ? `TESTS FAILED` : `ALL TESTS PASSED (${passed} assertions)`);
