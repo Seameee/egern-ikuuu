@@ -61,4 +61,4 @@ https://raw.githubusercontent.com/Seameee/egern-ikuuu/main/ikuuu-checkin.yaml
 | `.github/workflows/sync-domains.yml` | 每 6 小时自动同步域名并提交 |
 | `tests/test.mjs` | 用 Node 模拟 ctx 跑逻辑（`node tests/test.mjs`） |
 
-[MITNC-1.0 许可证](LICENSE)
+[MITNC-1.1 许可证](LICENSE)（MIT + No Capture）
